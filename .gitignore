@@ -1,0 +1,12 @@
+# Build output
+/visionshim
+/visionshim.exe
+
+# Local configuration and secrets
+/config.yaml
+/.env
+
+# Editor and OS noise
+.idea/
+.vscode/
+.DS_Store
