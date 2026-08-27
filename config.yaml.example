@@ -1,0 +1,44 @@
+# Listen address. Use 0.0.0.0 when LAN devices (NextChat on a phone, etc.) must
+# reach it. Default port 8318 avoids colliding with CLIProxyAPI's 8317.
+listen: "0.0.0.0:8318"
+
+# Client credentials. A client must present one of these, or it gets 401.
+# Leaving this empty means no auth check, and is only allowed when `listen` binds
+# a loopback address — otherwise startup fails on purpose.
+api_keys:
+  - "${VISIONSHIM_API_KEY}"
+
+# Upper bound on the body we buffer for rewriting. Larger bodies stream through
+# untouched. base64 images are big; without a cap this is an OOM vector.
+max_body_bytes: 33554432 # 32 MiB
+
+upstream:
+  # Backend root, WITHOUT /v1. Points at CLIProxyAPI.
+  base_url: "http://127.0.0.1:8317"
+  # Credential for the backend. Leave empty to relay the client's own credential.
+  api_key: "${UPSTREAM_API_KEY}"
+
+vision:
+  model: "gemini-3.5-flash"
+  prompt: |
+    详细描述这张图片的内容。如果包含文字、表格、代码或报错信息，
+    请完整转录，不要概括。
+  # Leave empty to reuse upstream's address and credential.
+  base_url: ""
+  api_key: ""
+  # Budget for the ENTIRE vision phase, not per call.
+  timeout: "60s"
+  # Max vision CALLS per request. Cache hits do not count.
+  max_images: 8
+  concurrency: 4
+
+# Text-only model list. Trailing * is a prefix match. Case-insensitive.
+text_only_models:
+  - "deepseek-chat"
+  - "deepseek-reasoner"
+  - "glm-4-*"
+
+cache:
+  max_entries: 1000
+
+log_level: "info"
