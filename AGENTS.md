@@ -38,7 +38,9 @@ all depending on `config`. Keep it that way.
 - `internal/vision/` — turns media bytes into text. Must not know JSON shapes.
 - `internal/cache/` — description cache keyed by content hash + model + prompt
 - `internal/shim/` — orchestration only; must not touch HTTP
-- `internal/proxy/` — HTTP serving, auth, upstream forwarding; must not parse media
+- `internal/proxy/` — HTTP serving, auth, upstream forwarding, bounded body
+  buffering; must not parse media. Recompute `Content-Length` after a rewrite;
+  flush on every write so SSE is not buffered.
 
 `adapter` and `vision` must stay mutually unaware. `shim` is the only place that
 knows about both.
@@ -51,12 +53,23 @@ These are the load-bearing guarantees. Breaking one is a bug even if tests pass.
   re-serialized body. A request without images must pass through byte-identical.
 - **Never be the cause of failure.** Any internal error degrades to transparent
   forwarding or a placeholder, never a 5xx. The only request this service is
-  allowed to reject outright is one that fails client authentication.
+  allowed to reject outright is one that fails client authentication. This governs
+  the request path; startup validation may still refuse to boot.
 - **No timeout on upstream forwarding.** Responses may stream for minutes. Set
-  only `ReadHeaderTimeout` on the server; never `WriteTimeout`. Vision calls are
-  the sole exception and carry their own bounded timeout.
+  only `ReadHeaderTimeout` on the server; never `WriteTimeout`. The vision phase is
+  the sole exception and carries its own bounded budget.
+- **The vision budget is shared across the whole phase, not per call.**
+  `vision.timeout` bounds the entire phase via one context. Per-call timeouts let
+  latency stack across batches and make the shim itself trip the client's timeout
+  before a single byte is sent.
 - **Auth covers every route**, including pass-through paths.
-- **Failed descriptions are never cached.**
+- **Failed descriptions are never cached.** Neither are skipped ones.
+- **`max_images` caps vision calls, not images.** Cache hits are free and must not
+  consume budget. When the uncached set exceeds the cap, keep the LAST N in
+  document order — later means closer to what the user is asking about right now.
+- **Refuse to start when `api_keys` is empty and `listen` is not loopback.** The
+  default listen address is `0.0.0.0`; booting silently would expose the upstream
+  account pool to the whole LAN.
 
 ## Code conventions
 - Keep changes small and simple (KISS)
