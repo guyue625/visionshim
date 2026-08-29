@@ -78,15 +78,28 @@ func parseDataURL(raw string) (string, []byte, error) {
 		return mimeType, []byte(decoded), nil
 	}
 
-	data, err := base64.StdEncoding.DecodeString(payload)
+	data, err := decodeBase64(payload)
 	if err != nil {
-		// Some clients omit padding. Try the raw encoding before giving up.
-		data, err = base64.RawStdEncoding.DecodeString(payload)
-		if err != nil {
-			return "", nil, fmt.Errorf("decode base64 data URL: %w", err)
-		}
+		return "", nil, fmt.Errorf("decode base64 data URL: %w", err)
 	}
 	return mimeType, data, nil
+}
+
+// decodeBase64 decodes standard base64, falling back to the unpadded encoding
+// because some clients strip padding.
+func decodeBase64(encoded string) ([]byte, error) {
+	if encoded == "" {
+		return nil, fmt.Errorf("empty base64 payload")
+	}
+	data, err := base64.StdEncoding.DecodeString(encoded)
+	if err == nil {
+		return data, nil
+	}
+	data, rawErr := base64.RawStdEncoding.DecodeString(encoded)
+	if rawErr != nil {
+		return nil, fmt.Errorf("decode base64: %w", err)
+	}
+	return data, nil
 }
 
 // replaceWithText turns a media part into a text part in place. It deletes only
