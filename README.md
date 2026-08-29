@@ -18,7 +18,25 @@ Cherry   ──┘         │                      ↑
 
 ## 状态
 
-设计已确认，实现中。见 [设计文档](docs/superpowers/specs/2026-08-27-visionshim-design.md)。
+已实现。见 [设计文档](docs/superpowers/specs/2026-08-27-visionshim-design.md)。
+
+## 快速开始
+
+```bash
+cp config.yaml.example config.yaml
+# 编辑 config.yaml：upstream.base_url 指向你的后端，配好 api_keys
+export VISIONSHIM_API_KEY=your-client-key
+export UPSTREAM_API_KEY=your-upstream-key
+
+go build -o visionshim .
+./visionshim --config config.yaml
+```
+
+把客户端的 base URL 指向 `http://<host>:8318` 即可。
+
+**注意**：`api_keys` 留空时服务只允许绑定回环地址。默认 `listen` 是
+`0.0.0.0:8318`，无凭据配置会直接拒绝启动 —— 否则局域网内任何设备都能
+通过它使用你的上游账号。
 
 ## 支持范围
 

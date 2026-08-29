@@ -123,6 +123,10 @@ type MediaRef struct {
     MIMEType string
     Data     []byte // base64 解码后的原始字节
     URL      string // 远程 URL 形态时使用
+    // DecodeErr 在部件定位成功但载荷无法解码时设置。ref 仍然返回，
+    // 以便上层替换成占位文字 —— 丢掉它会让损坏的图片部件流到
+    // 纯文本模型，请求直接被拒，正是本服务要避免的结果。
+    DecodeErr error
     // container 指向原 JSON 节点，替换时原地改写
     container map[string]any
 }
@@ -134,11 +138,20 @@ type Adapter interface {
     ReplaceMedia(ref MediaRef, text string) error
 }
 
-// Describer 把媒体转成文字描述。
+// Describer 把一张图片转成文字描述。
+//
+// 参数是 vision 包自己的 Image 类型，不是 adapter.MediaRef —— 后者会让
+// vision 反过来 import adapter，破坏「adapter 与 vision 互不相识」。
+// 转换由 shim 完成，它是唯一同时认识两者的包。
+//
+// 实现必须尊重 ctx：共享视觉预算依赖这一点。
 type Describer interface {
-    Describe(ctx context.Context, media MediaRef) (string, error)
+    Describe(ctx context.Context, img vision.Image) (string, error)
 }
 ```
+
+`Describer` 定义在 `shim` 包（消费方接口），`vision.Client` 结构上满足它。
+`vision.Image` 只有 `MIMEType` / `Data` / `URL` 三个字段。
 
 两种格式的图片部件形状：
 
