@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/guyue625/visionshim/internal/adapter"
 	"github.com/guyue625/visionshim/internal/cache"
@@ -39,7 +40,7 @@ func newTestShim(d Describer, opts ...func(*Options)) *Shim {
 		Prompt:      "describe",
 		MaxImages:   8,
 		Concurrency: 4,
-		Timeout:     5 * 1000 * 1000 * 1000, // 5s
+		Timeout:     5 * time.Second,
 	}
 	for _, fn := range opts {
 		fn(&o)
