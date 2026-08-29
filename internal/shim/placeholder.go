@@ -4,6 +4,9 @@ package shim
 
 import "fmt"
 
+// errEmptyDescription marks a describer that returned success with no text.
+var errEmptyDescription = fmt.Errorf("vision model returned an empty description")
+
 // failurePlaceholder is substituted when we tried to describe an image and could
 // not. It carries the reason so the model can be honest about what it cannot see
 // and the operator can tell which stage broke.
